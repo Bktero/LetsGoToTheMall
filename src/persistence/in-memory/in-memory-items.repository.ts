@@ -22,7 +22,7 @@ export class InMemoryItemsRepository implements ItemsRepository {
     return list.items.find((item) => item.itemId === itemId) ?? null;
   }
 
-  async create(listId: number, name: string): Promise<Item | null> {
+  async create(listId: number, description: string): Promise<Item | null> {
     const list = this.getList(listId);
     if (list === null) {
       return null;
@@ -30,7 +30,7 @@ export class InMemoryItemsRepository implements ItemsRepository {
     const newItem: Item = {
       createdAt: new Date(),
       itemId: this.store.generateNextItemId(),
-      name,
+      description,
       pickedUpAt: null,
     };
     list.items.push(newItem);
@@ -59,8 +59,8 @@ export class InMemoryItemsRepository implements ItemsRepository {
     if (item === null) {
       return null;
     }
-    if (changes.name !== undefined) {
-      item.name = changes.name;
+    if (changes.description !== undefined) {
+      item.description = changes.description;
     }
     if (changes.pickedUp !== undefined) {
       if (changes.pickedUp) {

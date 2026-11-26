@@ -1,4 +1,7 @@
-import { ItemChanges, ItemsRepository, } from '../../lists/items/items.repository.js';
+import {
+  ItemChanges,
+  ItemsRepository,
+} from '../../lists/items/items.repository.js';
 import { Item } from '../../lists/items/entities/item.entity.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE, type MyDatabase } from './database.js';
@@ -11,14 +14,14 @@ import { hasChanges } from './has-changes.js';
  * stay in sync. A key that is not listed here fails the build.
  */
 type DatabaseItemChanges = Partial<
-  Pick<typeof items.$inferInsert, 'name' | 'pickedUpAt'>
+  Pick<typeof items.$inferInsert, 'description' | 'pickedUpAt'>
 >;
 
 @Injectable()
 export class SqliteItemsRepository implements ItemsRepository {
   constructor(@Inject(DATABASE) private readonly database: MyDatabase) {}
 
-  async create(listId: number, name: string): Promise<Item | null> {
+  async create(listId: number, description: string): Promise<Item | null> {
     if (!(await this.listExists(listId))) {
       return null;
     }
@@ -27,7 +30,7 @@ export class SqliteItemsRepository implements ItemsRepository {
       .insert(items)
       .values({
         listId,
-        name,
+        description,
       })
       .returning();
     return row;
@@ -77,7 +80,7 @@ export class SqliteItemsRepository implements ItemsRepository {
     }
 
     const dbChanges: DatabaseItemChanges = {
-      name: changes.name,
+      description: changes.description,
       pickedUpAt: newPickedUpAt(item.pickedUpAt, changes.pickedUp),
     };
 

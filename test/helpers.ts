@@ -18,7 +18,7 @@ export interface ListJson {
 // An item as it appears in a JSON response (dates are serialized as strings)
 export interface ItemJson {
   itemId: number;
-  name: string;
+  description: string;
   createdAt: string;
   pickedUpAt: string | null;
 }
@@ -83,11 +83,11 @@ export async function pickUpItem(
 export async function createItem(
   app: TestApp,
   listId: number,
-  name: string,
+  description: string,
 ): Promise<ItemJson> {
   const response = await request(app.getHttpServer())
     .post(`/api/lists/${listId}/items`)
-    .send({ name })
+    .send({ description })
     .expect(201);
   return response.body as ItemJson;
 }

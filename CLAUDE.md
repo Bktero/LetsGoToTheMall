@@ -25,6 +25,11 @@ After each batch of changes, check that code is valid with `npm run build`.
 Before claiming what a framework or plugin does (e.g. what `@nestjs/swagger` infers), verify it against the generated
 output (e.g. `/docs-json`) instead of asserting from memory.
 
+## Name Database Migrations
+
+Give each Drizzle migration a name that describes the change, instead of the random words drizzle-kit picks:
+`npm run db:generate -- --name rename_item_name_to_description`. A simple change gets a simple name.
+
 ## Prefer local temp directory to system directory
 
 Instead of using `/tmp` to create temporary file, prefer `.tmp` to avoid prompting for authorization.

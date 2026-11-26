@@ -17,7 +17,10 @@ export class ItemsService {
     this.logger.debug(
       `Creating item: ${JSON.stringify(createItemDto)} in list ${listId}...`,
     );
-    const item = await this.repository.create(listId, createItemDto.name);
+    const item = await this.repository.create(
+      listId,
+      createItemDto.description,
+    );
     if (item === null) {
       const message = `Cannot create item. The list ${listId} probably doesn't exist.`;
       this.logger.warn(message);

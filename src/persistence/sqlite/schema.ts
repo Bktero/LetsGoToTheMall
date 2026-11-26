@@ -14,7 +14,7 @@ export const items = sqliteTable('items', {
   listId: integer('list_id')
     .notNull()
     .references(() => lists.listId, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
+  description: text('description').notNull(),
   createdAt: integer('created_at', { mode: 'timestamp_ms' })
     .notNull()
     .$defaultFn(() => new Date()),

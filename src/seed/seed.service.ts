@@ -37,8 +37,8 @@ export class SeedService implements OnApplicationBootstrap {
 
   private async seedList(
     title: string,
-    toPickUpNames: string[],
-    pickedUpNames: string[],
+    toPickUpDescriptions: string[],
+    pickedUpDescriptions: string[],
   ) {
     if (await this.listExists(title)) {
       // Don't seed the same list again
@@ -48,12 +48,12 @@ export class SeedService implements OnApplicationBootstrap {
 
     const list = await this.listsService.create({ title });
 
-    for (const name of toPickUpNames) {
-      await this.itemsService.create(list.listId, { name });
+    for (const description of toPickUpDescriptions) {
+      await this.itemsService.create(list.listId, { description });
     }
 
-    for (const name of pickedUpNames) {
-      const item = await this.itemsService.create(list.listId, { name });
+    for (const description of pickedUpDescriptions) {
+      const item = await this.itemsService.create(list.listId, { description });
       await this.itemsService.update(list.listId, item.itemId, {
         pickedUp: true,
       });

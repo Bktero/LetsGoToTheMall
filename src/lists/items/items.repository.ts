@@ -3,7 +3,7 @@ import { Item } from './entities/item.entity.js';
 /**
  * Fields that can be changed on an item. An undefined field means "no change".
  */
-export type ItemChanges = Partial<Pick<Item, 'name'>> & {
+export type ItemChanges = Partial<Pick<Item, 'description'>> & {
   /**
    * true marks the item as picked up now (keeping the existing timestamp if it
    * was already picked up), false marks it as not picked up.
@@ -12,7 +12,7 @@ export type ItemChanges = Partial<Pick<Item, 'name'>> & {
 };
 
 export interface ItemsRepository {
-  create(listId: number, name: string): Promise<Item | null>;
+  create(listId: number, description: string): Promise<Item | null>;
   findById(listId: number, itemId: number): Promise<Item | null>;
   findAll(listId: number): Promise<Item[] | null>;
   update(

@@ -8,10 +8,10 @@ export class ItemResponseDto {
   itemId: number;
 
   /**
-   * The name of the item.
+   * The description of the item: what to buy, with any useful details.
    * @example "Gorgonzola"
    */
-  name: string;
+  description: string;
 
   /**
    * When the item was created.
@@ -28,7 +28,7 @@ export class ItemResponseDto {
   static fromEntity(item: Item): ItemResponseDto {
     return {
       itemId: item.itemId,
-      name: item.name,
+      description: item.description,
       createdAt: item.createdAt,
       pickedUpAt: item.pickedUpAt,
     };

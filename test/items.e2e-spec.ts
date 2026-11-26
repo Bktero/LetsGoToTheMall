@@ -26,12 +26,12 @@ describe('Items (e2e)', () => {
 
       const response = await request(app.getHttpServer())
         .post(`/api/lists/${list.listId}/items`)
-        .send({ name: 'Gorgonzola' })
+        .send({ description: 'Gorgonzola' })
         .expect(201);
 
       expect(response.body).toEqual({
         itemId: expect.any(Number),
-        name: 'Gorgonzola',
+        description: 'Gorgonzola',
         createdAt: expect.any(String),
         pickedUpAt: null,
       });
@@ -40,29 +40,29 @@ describe('Items (e2e)', () => {
       );
     });
 
-    it('trims leading and trailing whitespaces from the name', async () => {
+    it('trims leading and trailing whitespaces from the description', async () => {
       const list = await createList(app, 'Leroy Merlin');
 
       const response = await request(app.getHttpServer())
         .post(`/api/lists/${list.listId}/items`)
-        .send({ name: '  Gorgonzola  ' })
+        .send({ description: '  Gorgonzola  ' })
         .expect(201);
 
-      expect(response.body.name).toBe('Gorgonzola');
+      expect(response.body.description).toBe('Gorgonzola');
     });
 
     it.each([
-      { name: '1 character', itemName: 'a' },
-      { name: '150 characters', itemName: 'a'.repeat(150) },
-    ])('accepts a name of $name', async ({ itemName }) => {
+      { name: '1 character', description: 'a' },
+      { name: '1500 characters', description: 'a'.repeat(1500) },
+    ])('accepts a description of $name', async ({ description }) => {
       const list = await createList(app, 'Leroy Merlin');
 
       const response = await request(app.getHttpServer())
         .post(`/api/lists/${list.listId}/items`)
-        .send({ name: itemName })
+        .send({ description })
         .expect(201);
 
-      expect(response.body.name).toBe(itemName);
+      expect(response.body.description).toBe(description);
     });
 
     it('gives a different ID to each item of a list', async () => {
@@ -105,16 +105,19 @@ describe('Items (e2e)', () => {
     });
 
     it.each([
-      { name: 'a missing name', body: {} },
-      { name: 'an empty name', body: { name: '' } },
+      { name: 'a missing description', body: {} },
+      { name: 'an empty description', body: { description: '' } },
       {
-        name: 'a whitespace-only name (trimmed to empty before validation)',
-        body: { name: '   ' },
+        name: 'a whitespace-only description (trimmed to empty before validation)',
+        body: { description: '   ' },
       },
-      { name: 'a name of 151 characters', body: { name: 'a'.repeat(151) } },
-      { name: 'a number as name', body: { name: 123 } },
-      { name: 'null as name', body: { name: null } },
-      { name: 'an unknown field', body: { name: 'x', foo: 1 } },
+      {
+        name: 'a description of 1501 characters',
+        body: { description: 'a'.repeat(1501) },
+      },
+      { name: 'a number as description', body: { description: 123 } },
+      { name: 'null as description', body: { description: null } },
+      { name: 'an unknown field', body: { description: 'x', foo: 1 } },
     ])('rejects $name with 400', async ({ body }) => {
       const list = await createList(app, 'Leroy Merlin');
 
@@ -135,14 +138,14 @@ describe('Items (e2e)', () => {
     it('returns 404 when the list does not exist', async () => {
       await request(app.getHttpServer())
         .post('/api/lists/9999/items')
-        .send({ name: 'Gorgonzola' })
+        .send({ description: 'Gorgonzola' })
         .expect(404);
     });
 
     it('returns 400 when the list ID is not an integer', async () => {
       await request(app.getHttpServer())
         .post('/api/lists/abc/items')
-        .send({ name: 'Gorgonzola' })
+        .send({ description: 'Gorgonzola' })
         .expect(400);
     });
   });
@@ -160,7 +163,7 @@ describe('Items (e2e)', () => {
 
     it('returns the items of the list in creation order', async () => {
       const list = await createList(app, 'Leroy Merlin');
-      // Not created in alphabetical order, so a sort by name would be noticed
+      // Not created in alphabetical order, so a sort by description would be noticed
       const first = await createItem(app, list.listId, 'Gorgonzola');
       const second = await createItem(app, list.listId, 'Bread');
       const third = await createItem(app, list.listId, 'Aspirin');
@@ -287,17 +290,17 @@ describe('Items (e2e)', () => {
   });
 
   describe('PATCH /lists/:listId/items/:itemId', () => {
-    it('updates the name and returns the updated item', async () => {
+    it('updates the description and returns the updated item', async () => {
       const list = await createList(app, 'Leroy Merlin');
       const created = await createItem(app, list.listId, 'Gorgonzola');
 
       const response = await request(app.getHttpServer())
         .patch(`/api/lists/${list.listId}/items/${created.itemId}`)
-        .send({ name: 'Bread' })
+        .send({ description: 'Bread' })
         .expect(200);
 
-      // Everything but the name is unchanged
-      expect(response.body).toEqual({ ...created, name: 'Bread' });
+      // Everything but the description is unchanged
+      expect(response.body).toEqual({ ...created, description: 'Bread' });
     });
 
     it('persists the change', async () => {
@@ -305,41 +308,41 @@ describe('Items (e2e)', () => {
       const created = await createItem(app, list.listId, 'Gorgonzola');
       await request(app.getHttpServer())
         .patch(`/api/lists/${list.listId}/items/${created.itemId}`)
-        .send({ name: 'Bread' })
+        .send({ description: 'Bread' })
         .expect(200);
 
       const found = await request(app.getHttpServer())
         .get(`/api/lists/${list.listId}/items/${created.itemId}`)
         .expect(200);
 
-      expect(found.body).toEqual({ ...created, name: 'Bread' });
+      expect(found.body).toEqual({ ...created, description: 'Bread' });
     });
 
-    it('trims leading and trailing whitespaces from the name', async () => {
+    it('trims leading and trailing whitespaces from the description', async () => {
       const list = await createList(app, 'Leroy Merlin');
       const created = await createItem(app, list.listId, 'Gorgonzola');
 
       const response = await request(app.getHttpServer())
         .patch(`/api/lists/${list.listId}/items/${created.itemId}`)
-        .send({ name: '  Bread  ' })
+        .send({ description: '  Bread  ' })
         .expect(200);
 
-      expect(response.body.name).toBe('Bread');
+      expect(response.body.description).toBe('Bread');
     });
 
     it.each([
-      { name: '1 character', itemName: 'a' },
-      { name: '150 characters', itemName: 'a'.repeat(150) },
-    ])('accepts a name of $name', async ({ itemName }) => {
+      { name: '1 character', description: 'a' },
+      { name: '1500 characters', description: 'a'.repeat(1500) },
+    ])('accepts a description of $name', async ({ description }) => {
       const list = await createList(app, 'Leroy Merlin');
       const created = await createItem(app, list.listId, 'Gorgonzola');
 
       const response = await request(app.getHttpServer())
         .patch(`/api/lists/${list.listId}/items/${created.itemId}`)
-        .send({ name: itemName })
+        .send({ description })
         .expect(200);
 
-      expect(response.body.name).toBe(itemName);
+      expect(response.body.description).toBe(description);
     });
 
     it('marks the item as picked up', async () => {
@@ -401,18 +404,18 @@ describe('Items (e2e)', () => {
       expect(second.body.pickedUpAt).toBe('2030-01-01T10:00:00.000Z');
     });
 
-    it('applies the name and the picked-up state together', async () => {
+    it('applies the description and the picked-up state together', async () => {
       const list = await createList(app, 'Leroy Merlin');
       const created = await createItem(app, list.listId, 'Gorgonzola');
 
       const response = await request(app.getHttpServer())
         .patch(`/api/lists/${list.listId}/items/${created.itemId}`)
-        .send({ name: 'Bread', pickedUp: true })
+        .send({ description: 'Bread', pickedUp: true })
         .expect(200);
 
       expect(response.body).toEqual({
         ...created,
-        name: 'Bread',
+        description: 'Bread',
         pickedUpAt: expect.any(String),
       });
     });
@@ -425,7 +428,7 @@ describe('Items (e2e)', () => {
 
       await request(app.getHttpServer())
         .patch(`/api/lists/${list.listId}/items/${second.itemId}`)
-        .send({ name: 'Baguette' })
+        .send({ description: 'Baguette' })
         .expect(200);
 
       const response = await request(app.getHttpServer())
@@ -433,7 +436,7 @@ describe('Items (e2e)', () => {
         .expect(200);
       expect(response.body).toEqual([
         first,
-        { ...second, name: 'Baguette' },
+        { ...second, description: 'Baguette' },
         third,
       ]);
     });
@@ -454,16 +457,19 @@ describe('Items (e2e)', () => {
     });
 
     it.each([
-      { name: 'an empty name', body: { name: '' } },
+      { name: 'an empty description', body: { description: '' } },
       {
-        name: 'a whitespace-only name (trimmed to empty before validation)',
-        body: { name: '   ' },
+        name: 'a whitespace-only description (trimmed to empty before validation)',
+        body: { description: '   ' },
       },
-      { name: 'a name of 151 characters', body: { name: 'a'.repeat(151) } },
-      { name: 'a number as name', body: { name: 123 } },
+      {
+        name: 'a description of 1501 characters',
+        body: { description: 'a'.repeat(1501) },
+      },
+      { name: 'a number as description', body: { description: 123 } },
       // An omitted field means "keep it", but an explicit null is rejected
-      { name: 'null as name', body: { name: null } },
-      { name: 'an unknown field', body: { name: 'x', foo: 1 } },
+      { name: 'null as description', body: { description: null } },
+      { name: 'an unknown field', body: { description: 'x', foo: 1 } },
       { name: 'a non-boolean pickedUp', body: { pickedUp: 'yes' } },
       { name: 'null as pickedUp', body: { pickedUp: null } },
     ])('rejects $name with 400', async ({ body }) => {
@@ -481,14 +487,14 @@ describe('Items (e2e)', () => {
 
       await request(app.getHttpServer())
         .patch(`/api/lists/${list.listId}/items/9999`)
-        .send({ name: 'Bread' })
+        .send({ description: 'Bread' })
         .expect(404);
     });
 
     it('returns 404 when the list does not exist', async () => {
       await request(app.getHttpServer())
         .patch('/api/lists/9999/items/1')
-        .send({ name: 'Bread' })
+        .send({ description: 'Bread' })
         .expect(404);
     });
 
@@ -499,7 +505,7 @@ describe('Items (e2e)', () => {
 
       await request(app.getHttpServer())
         .patch(`/api/lists/${otherList.listId}/items/${created.itemId}`)
-        .send({ name: 'Bread' })
+        .send({ description: 'Bread' })
         .expect(404);
 
       const found = await request(app.getHttpServer())
@@ -514,7 +520,7 @@ describe('Items (e2e)', () => {
     ])('returns 400 when the $name ID is not an integer', async ({ path }) => {
       await request(app.getHttpServer())
         .patch(path)
-        .send({ name: 'Bread' })
+        .send({ description: 'Bread' })
         .expect(400);
     });
   });
