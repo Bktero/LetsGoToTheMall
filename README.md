@@ -98,7 +98,7 @@ docker compose push
 
 docker compose pull
 docker compose up -d
-docker compose log -f
+docker compose logs -f
 ```
 
 ## TODO
