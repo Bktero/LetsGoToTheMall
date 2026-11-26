@@ -4,6 +4,14 @@
 
 A pet project to learn TypeScript and NestJS.
 
+## Setup
+
+Install nvm, following [these instructions](https://github.com/nvm-sh/nvm#install--update-script).
+
+Install Node.js with `nvm install`. The version of Node.js to install is from `.nvmrc`.
+
+Install the project's dependencies with `npm ci`.
+
 ## Quick Try With an In-Memory Database
 
 To try the application without creating any file, set `LGTTM_DATABASE_PATH` to `:memory:`.
@@ -11,7 +19,9 @@ If you do this, SQLite keeps the database in memory. When the application stops,
 
 ```bash
 npm run build
-LGTTM_DATABASE_PATH=:memory: node dist/main
+LGTTM_DATABASE_PATH=:memory: node dist/main 
+# or:
+# LGTTM_DATABASE_PATH=:memory: npm run start
 ```
 
 ![Terminal recording of the demo.](docs/demo.gif)
@@ -38,7 +48,7 @@ To change the GIF, edit `demo.tape` and run the command again. The tape does the
 ## Environment Variables
 
 - `LGTTM_SEED_DATA`: set to `true` to seed lists with items when the application starts. Defaults to `false`.
-- `LGTTM_DATABASE_PATH`: the path to the SQLite database. Defaults to `working/lgttm.sqlite`.
+- `LGTTM_DATABASE_PATH`: the path to the SQLite database. Defaults to `working/lgttm.sqlite`. Use `:memory:` for in-RAM database.
 
 - `NEST_DEBUG`: set this variable to enable debug logs from the NestJS framework.
 
