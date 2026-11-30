@@ -8,6 +8,13 @@ check:
 
 alias c := check
 
+
+test:
+    npm run test
+    npm run test:e2e
+
+alias t := test
+
 format:
     npm run format
 

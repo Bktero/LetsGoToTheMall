@@ -21,6 +21,7 @@ export interface ItemJson {
   description: string;
   createdAt: string;
   pickedUpAt: string | null;
+  position: number;
 }
 
 /**

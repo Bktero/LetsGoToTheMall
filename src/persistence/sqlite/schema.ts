@@ -19,6 +19,7 @@ export const items = sqliteTable('items', {
     .notNull()
     .$defaultFn(() => new Date()),
   pickedUpAt: integer('picked_up_at', { mode: 'timestamp_ms' }),
+  position: integer('position').notNull().default(0),
 });
 
 export const listsRelations = relations(lists, ({ many }) => ({

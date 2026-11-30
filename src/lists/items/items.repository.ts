@@ -21,6 +21,7 @@ export interface ItemsRepository {
     changes: ItemChanges,
   ): Promise<Item | null>;
   remove(listId: number, itemId: number): Promise<Item | null>;
+  order(listId: number, itemIds: number[]): Promise<Item[] | null>;
 }
 
 export const ITEMS_REPOSITORY = Symbol('ITEMS_REPOSITORY');

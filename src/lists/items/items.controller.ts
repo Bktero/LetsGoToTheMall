@@ -7,12 +7,14 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common';
 import { ItemsService } from './items.service.js';
 import { CreateItemDto } from './dto/create-item.dto.js';
 import { UpdateItemDto } from './dto/update-item.dto.js';
 import { ItemResponseDto } from './dto/item-response.dto.js';
 import { ApiOperation } from '@nestjs/swagger';
+import { OrderItemsDto } from './dto/order-items.dto.js';
 
 @Controller('lists/:listId/items')
 export class ItemsController {
@@ -66,5 +68,15 @@ export class ItemsController {
   ): Promise<ItemResponseDto> {
     const item = await this.itemsService.remove(listId, itemId);
     return ItemResponseDto.fromEntity(item);
+  }
+
+  @Put('order')
+  @ApiOperation({ summary: 'Order the items inside the list.' })
+  async order(
+    @Param('listId', ParseIntPipe) listId: number,
+    @Body() orderItemsDto: OrderItemsDto,
+  ): Promise<ItemResponseDto[]> {
+    const items = await this.itemsService.order(listId, orderItemsDto);
+    return items.map((item) => ItemResponseDto.fromEntity(item));
   }
 }

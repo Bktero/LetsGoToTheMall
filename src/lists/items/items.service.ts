@@ -3,6 +3,7 @@ import { CreateItemDto } from './dto/create-item.dto.js';
 import { UpdateItemDto } from './dto/update-item.dto.js';
 import { Item } from './entities/item.entity.js';
 import { ITEMS_REPOSITORY, type ItemsRepository } from './items.repository.js';
+import { OrderItemsDto } from './dto/order-items.dto.js';
 
 @Injectable()
 export class ItemsService {
@@ -60,9 +61,7 @@ export class ItemsService {
     updateItemDto: UpdateItemDto,
   ): Promise<Item> {
     this.logger.debug(
-      `Updating item ${itemId} to`,
-      updateItemDto,
-      `in list ${listId}...`,
+      `Updating item ${itemId} to ${JSON.stringify(updateItemDto)} in list ${listId}...`,
     );
     const item = await this.repository.update(listId, itemId, updateItemDto);
     if (item === null) {
@@ -84,5 +83,19 @@ export class ItemsService {
     }
     this.logger.log(`Removed item ${itemId}`);
     return item;
+  }
+
+  async order(listId: number, orderItemsDto: OrderItemsDto): Promise<Item[]> {
+    this.logger.debug(
+      `Ordering items in list ${listId} following ${JSON.stringify(orderItemsDto)}...`,
+    );
+    const items = await this.repository.order(listId, orderItemsDto.itemIds);
+    if (items === null) {
+      const message = `Cannot order items. The list ${listId} probably doesn't exist.`;
+      this.logger.warn(message);
+      throw new NotFoundException(message);
+    }
+    this.logger.log('Ordered items:', items);
+    return items;
   }
 }

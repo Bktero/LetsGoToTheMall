@@ -25,12 +25,19 @@ export class ItemResponseDto {
    */
   pickedUpAt: Date | null;
 
+  /**
+   * The position of the item in the list, according to the custom order set by the user.
+   * @example 4
+   */
+  position: number;
+
   static fromEntity(item: Item): ItemResponseDto {
     return {
       itemId: item.itemId,
       description: item.description,
       createdAt: item.createdAt,
       pickedUpAt: item.pickedUpAt,
+      position: item.position,
     };
   }
 }

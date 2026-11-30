@@ -3,10 +3,18 @@ import {
   createItem,
   createList,
   createTestApp,
+  type ItemJson,
   type ListJson,
   pickUpItem,
   type TestApp,
 } from './helpers.js';
+
+// The IDs of the items that a reorder test sets up, to build orders from
+interface Ids {
+  first: number;
+  second: number;
+  other: number;
+}
 
 describe('Items (e2e)', () => {
   let app: TestApp;
@@ -34,6 +42,7 @@ describe('Items (e2e)', () => {
         description: 'Gorgonzola',
         createdAt: expect.any(String),
         pickedUpAt: null,
+        position: 0,
       });
       expect(new Date(response.body.createdAt).toString()).not.toBe(
         'Invalid Date',
@@ -104,21 +113,80 @@ describe('Items (e2e)', () => {
       expect((otherAfter.body as ListJson).itemCount).toBe(1);
     });
 
+    it('puts the new item last, even after a reorder', async () => {
+      const list = await createList(app, 'Leroy Merlin');
+      const first = await createItem(app, list.listId, 'Gorgonzola');
+      const second = await createItem(app, list.listId, 'Bread');
+      await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .send({ itemIds: [second.itemId, first.itemId] })
+        .expect(200);
+
+      const created = await request(app.getHttpServer())
+        .post(`/api/lists/${list.listId}/items`)
+        .send({ description: 'Aspirin' })
+        .expect(201);
+
+      expect((created.body as ItemJson).position).toBe(2);
+      const response = await request(app.getHttpServer())
+        .get(`/api/lists/${list.listId}/items`)
+        .expect(200);
+      expect(response.body).toEqual([
+        { ...second, position: 0 },
+        { ...first, position: 1 },
+        created.body,
+      ]);
+    });
+
+    it('gives consecutive positions to new items', async () => {
+      const list = await createList(app, 'Leroy Merlin');
+
+      const first = await createItem(app, list.listId, 'Gorgonzola');
+      const second = await createItem(app, list.listId, 'Bread');
+      const third = await createItem(app, list.listId, 'Aspirin');
+
+      expect([first.position, second.position, third.position]).toEqual([
+        0, 1, 2,
+      ]);
+    });
+
+    it('puts the new item after the last one, even after a deletion', async () => {
+      // Counting the items would give 2, the position of `third`
+      const list = await createList(app, 'Leroy Merlin');
+      const first = await createItem(app, list.listId, 'Gorgonzola');
+      await createItem(app, list.listId, 'Bread');
+      const third = await createItem(app, list.listId, 'Aspirin');
+      await request(app.getHttpServer())
+        .delete(`/api/lists/${list.listId}/items/${first.itemId}`)
+        .expect(200);
+
+      const created = await request(app.getHttpServer())
+        .post(`/api/lists/${list.listId}/items`)
+        .send({ description: 'Milk' })
+        .expect(201);
+
+      expect((created.body as ItemJson).position).toBe(third.position + 1);
+    });
+
     it.each([
-      { name: 'a missing description', body: {} },
-      { name: 'an empty description', body: { description: '' } },
+      { condition: 'the description is missing', body: {} },
+      { condition: 'the description is empty', body: { description: '' } },
       {
-        name: 'a whitespace-only description (trimmed to empty before validation)',
+        condition:
+          'the description is only whitespaces (trimmed to empty before validation)',
         body: { description: '   ' },
       },
       {
-        name: 'a description of 1501 characters',
+        condition: 'the description has 1501 characters',
         body: { description: 'a'.repeat(1501) },
       },
-      { name: 'a number as description', body: { description: 123 } },
-      { name: 'null as description', body: { description: null } },
-      { name: 'an unknown field', body: { description: 'x', foo: 1 } },
-    ])('rejects $name with 400', async ({ body }) => {
+      { condition: 'the description is a number', body: { description: 123 } },
+      { condition: 'the description is null', body: { description: null } },
+      {
+        condition: 'the body has an unknown field',
+        body: { description: 'x', foo: 1 },
+      },
+    ])('rejects with 400 when $condition', async ({ body }) => {
       const list = await createList(app, 'Leroy Merlin');
 
       await request(app.getHttpServer())
@@ -457,22 +525,26 @@ describe('Items (e2e)', () => {
     });
 
     it.each([
-      { name: 'an empty description', body: { description: '' } },
+      { condition: 'the description is empty', body: { description: '' } },
       {
-        name: 'a whitespace-only description (trimmed to empty before validation)',
+        condition:
+          'the description is only whitespaces (trimmed to empty before validation)',
         body: { description: '   ' },
       },
       {
-        name: 'a description of 1501 characters',
+        condition: 'the description has 1501 characters',
         body: { description: 'a'.repeat(1501) },
       },
-      { name: 'a number as description', body: { description: 123 } },
+      { condition: 'the description is a number', body: { description: 123 } },
       // An omitted field means "keep it", but an explicit null is rejected
-      { name: 'null as description', body: { description: null } },
-      { name: 'an unknown field', body: { description: 'x', foo: 1 } },
-      { name: 'a non-boolean pickedUp', body: { pickedUp: 'yes' } },
-      { name: 'null as pickedUp', body: { pickedUp: null } },
-    ])('rejects $name with 400', async ({ body }) => {
+      { condition: 'the description is null', body: { description: null } },
+      {
+        condition: 'the body has an unknown field',
+        body: { description: 'x', foo: 1 },
+      },
+      { condition: 'pickedUp is not a boolean', body: { pickedUp: 'yes' } },
+      { condition: 'pickedUp is null', body: { pickedUp: null } },
+    ])('rejects with 400 when $condition', async ({ body }) => {
       const list = await createList(app, 'Leroy Merlin');
       const created = await createItem(app, list.listId, 'Gorgonzola');
 
@@ -632,6 +704,203 @@ describe('Items (e2e)', () => {
       { name: 'item', path: '/api/lists/1/items/abc' },
     ])('returns 400 when the $name ID is not an integer', async ({ path }) => {
       await request(app.getHttpServer()).delete(path).expect(400);
+    });
+  });
+
+  describe('PUT /lists/:listId/items/order', () => {
+    it('reorders the items and returns them in the new order', async () => {
+      const list = await createList(app, 'Leroy Merlin');
+      const first = await createItem(app, list.listId, 'Gorgonzola');
+      const second = await createItem(app, list.listId, 'Bread');
+      const third = await createItem(app, list.listId, 'Aspirin');
+
+      const response = await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .send({ itemIds: [third.itemId, first.itemId, second.itemId] })
+        .expect(200);
+
+      expect(response.body).toEqual([
+        { ...third, position: 0 },
+        { ...first, position: 1 },
+        { ...second, position: 2 },
+      ]);
+    });
+
+    it('persists the new order', async () => {
+      const list = await createList(app, 'Leroy Merlin');
+      const first = await createItem(app, list.listId, 'Gorgonzola');
+      const second = await createItem(app, list.listId, 'Bread');
+      const third = await createItem(app, list.listId, 'Aspirin');
+
+      const reordered = await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .send({ itemIds: [third.itemId, first.itemId, second.itemId] })
+        .expect(200);
+
+      const response = await request(app.getHttpServer())
+        .get(`/api/lists/${list.listId}/items`)
+        .expect(200);
+      expect(response.body).toEqual(reordered.body);
+    });
+
+    it('gives the same result when the same request is sent twice', async () => {
+      const list = await createList(app, 'Leroy Merlin');
+      const first = await createItem(app, list.listId, 'Gorgonzola');
+      const second = await createItem(app, list.listId, 'Bread');
+      const body = { itemIds: [second.itemId, first.itemId] };
+
+      const once = await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .send(body)
+        .expect(200);
+      const twice = await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .send(body)
+        .expect(200);
+
+      expect(twice.body).toEqual(once.body);
+    });
+
+    it('accepts an empty array for an empty list', async () => {
+      const list = await createList(app, 'Leroy Merlin');
+
+      const response = await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .send({ itemIds: [] })
+        .expect(200);
+
+      expect(response.body).toEqual([]);
+    });
+
+    // The list holds `first` and `second`; `other` belongs to another list.
+    // A stale client (items added or deleted meanwhile) and a buggy client send
+    // the same kind of order: the backend cannot tell them apart.
+    it.each([
+      {
+        condition: 'the order is empty (but the list is not)',
+        itemIds: () => [],
+      },
+      {
+        condition: 'an item of the list is missing',
+        itemIds: (ids: Ids) => [ids.second],
+      },
+      {
+        condition: 'the order has an extra item that does not exist',
+        itemIds: (ids: Ids) => [ids.second, ids.first, 9999],
+      },
+      {
+        condition: 'an item of another list replaces an item of the list',
+        itemIds: (ids: Ids) => [ids.second, ids.other],
+      },
+    ])(
+      'rejects with 422 and leaves both lists unchanged when $condition',
+      async ({ itemIds }) => {
+        const list = await createList(app, 'Leroy Merlin');
+        const otherList = await createList(app, 'Pharmacy');
+        const first = await createItem(app, list.listId, 'Gorgonzola');
+        const second = await createItem(app, list.listId, 'Bread');
+        const other = await createItem(app, otherList.listId, 'Aspirin');
+        const ids: Ids = {
+          first: first.itemId,
+          second: second.itemId,
+          other: other.itemId,
+        };
+
+        await request(app.getHttpServer())
+          .put(`/api/lists/${list.listId}/items/order`)
+          .send({ itemIds: itemIds(ids) })
+          .expect(422);
+
+        const response = await request(app.getHttpServer())
+          .get(`/api/lists/${list.listId}/items`)
+          .expect(200);
+        expect(response.body).toEqual([first, second]);
+        const otherResponse = await request(app.getHttpServer())
+          .get(`/api/lists/${otherList.listId}/items`)
+          .expect(200);
+        expect(otherResponse.body).toEqual([other]);
+      },
+    );
+
+    it('numbers the positions again without the gap left by a deleted item', async () => {
+      const list = await createList(app, 'Leroy Merlin');
+      const first = await createItem(app, list.listId, 'Gorgonzola');
+      const second = await createItem(app, list.listId, 'Bread');
+      const third = await createItem(app, list.listId, 'Aspirin');
+      await request(app.getHttpServer())
+        .delete(`/api/lists/${list.listId}/items/${second.itemId}`)
+        .expect(200);
+
+      // Verify that the deletion leaves a gap, otherwise this test proves nothing
+      const before = await request(app.getHttpServer())
+        .get(`/api/lists/${list.listId}/items`)
+        .expect(200);
+      expect((before.body as ItemJson[]).map((item) => item.position)).toEqual([
+        0, 2,
+      ]);
+
+      const response = await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .send({ itemIds: [third.itemId, first.itemId] })
+        .expect(200);
+
+      expect(response.body).toEqual([
+        { ...third, position: 0 },
+        { ...first, position: 1 },
+      ]);
+    });
+
+    it.each([
+      { condition: 'itemIds is missing', body: {} },
+      { condition: 'itemIds is null', body: { itemIds: null } },
+      { condition: 'itemIds is a number', body: { itemIds: 1 } },
+      { condition: 'itemIds holds a string', body: { itemIds: [1, 'a'] } },
+      { condition: 'itemIds holds a non-integer', body: { itemIds: [1.5] } },
+      { condition: 'itemIds holds a duplicate', body: { itemIds: [1, 2, 1] } },
+      {
+        condition: 'the body has an unknown field',
+        body: { itemIds: [], foo: 1 },
+      },
+    ])('rejects with 400 when $condition', async ({ body }) => {
+      const list = await createList(app, 'Leroy Merlin');
+
+      await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .send(body)
+        .expect(400);
+    });
+
+    it('rejects a request without a body with 400', async () => {
+      const list = await createList(app, 'Leroy Merlin');
+
+      await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/order`)
+        .expect(400);
+    });
+
+    it('returns 404 when the list does not exist', async () => {
+      await request(app.getHttpServer())
+        .put('/api/lists/9999/items/order')
+        .send({ itemIds: [] })
+        .expect(404);
+    });
+
+    it('returns 400 when the list ID is not an integer', async () => {
+      await request(app.getHttpServer())
+        .put('/api/lists/abc/items/order')
+        .send({ itemIds: [] })
+        .expect(400);
+    });
+
+    it('does not answer on the path of an item', async () => {
+      // Guards against a route declared as ':itemId' instead of 'order'
+      const list = await createList(app, 'Leroy Merlin');
+      const item = await createItem(app, list.listId, 'Gorgonzola');
+
+      await request(app.getHttpServer())
+        .put(`/api/lists/${list.listId}/items/${item.itemId}`)
+        .send({ itemIds: [] })
+        .expect(404);
     });
   });
 });
