@@ -34,7 +34,7 @@ export class ItemsService {
     this.logger.debug(`Finding all items in list ${listId}...`);
     const items = await this.repository.findAll(listId);
     if (items === null) {
-      const message = `Cannot finds items. The list ${listId} probably doesn't exist.`;
+      const message = `Cannot find items. The list ${listId} probably doesn't exist.`;
       this.logger.warn(message);
       throw new NotFoundException(message);
     }
