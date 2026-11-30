@@ -71,17 +71,24 @@ describe('Lists (e2e)', () => {
     });
 
     it.each([
-      { name: 'a missing title', body: {} },
-      { name: 'an empty title', body: { title: '' } },
+      { condition: 'the title is missing', body: {} },
+      { condition: 'the title is empty', body: { title: '' } },
       {
-        name: 'a whitespace-only title (trimmed to empty before validation)',
+        condition:
+          'the title is only whitespaces (trimmed to empty before validation)',
         body: { title: '   ' },
       },
-      { name: 'a title of 51 characters', body: { title: 'a'.repeat(51) } },
-      { name: 'a number as title', body: { title: 123 } },
-      { name: 'null as title', body: { title: null } },
-      { name: 'an unknown field', body: { title: 'x', foo: 1 } },
-    ])('rejects $name with 400', async ({ body }) => {
+      {
+        condition: 'the title has 51 characters',
+        body: { title: 'a'.repeat(51) },
+      },
+      { condition: 'the title is a number', body: { title: 123 } },
+      { condition: 'the title is null', body: { title: null } },
+      {
+        condition: 'the body has an unknown field',
+        body: { title: 'x', foo: 1 },
+      },
+    ])('rejects with 400 when $condition', async ({ body }) => {
       await request(app.getHttpServer())
         .post('/api/lists')
         .send(body)
@@ -253,17 +260,24 @@ describe('Lists (e2e)', () => {
     });
 
     it.each([
-      { name: 'an empty title', body: { title: '' } },
+      { condition: 'the title is empty', body: { title: '' } },
       {
-        name: 'a whitespace-only title (trimmed to empty before validation)',
+        condition:
+          'the title is only whitespaces (trimmed to empty before validation)',
         body: { title: '   ' },
       },
-      { name: 'a title of 51 characters', body: { title: 'a'.repeat(51) } },
-      { name: 'a number as title', body: { title: 123 } },
+      {
+        condition: 'the title has 51 characters',
+        body: { title: 'a'.repeat(51) },
+      },
+      { condition: 'the title is a number', body: { title: 123 } },
       // An omitted title means "keep it", but an explicit null is rejected
-      { name: 'null as title', body: { title: null } },
-      { name: 'an unknown field', body: { title: 'x', foo: 1 } },
-    ])('rejects $name with 400', async ({ body }) => {
+      { condition: 'the title is null', body: { title: null } },
+      {
+        condition: 'the body has an unknown field',
+        body: { title: 'x', foo: 1 },
+      },
+    ])('rejects with 400 when $condition', async ({ body }) => {
       const created = await createList(app, 'Leroy Merlin');
 
       await request(app.getHttpServer())
