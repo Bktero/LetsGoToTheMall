@@ -9,5 +9,6 @@ export default defineConfig({
     env: {
       LGTTM_DATABASE_PATH: ':memory:',
     },
+    reporters: ['tree'],
   },
 });

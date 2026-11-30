@@ -7,5 +7,6 @@ export default defineConfig({
     root: './',
     include: ['**/*.spec.ts'],
     passWithNoTests: true,
+    reporters: ['tree'],
   },
 });
